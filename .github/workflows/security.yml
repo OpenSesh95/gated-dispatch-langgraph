@@ -10,4 +10,4 @@ jobs:
       image: semgrep/semgrep
     steps:
       - uses: actions/checkout@v4
-      - run: semgrep scan --config auto --error || true
+      - run: semgrep scan --config auto --error
