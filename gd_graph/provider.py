@@ -25,6 +25,8 @@ class HttpProvider:
     """OpenAI-compatible chat completions over urllib (no SDK)."""
 
     def __init__(self, base_url: str, api_key: str):
+        if not base_url.startswith(("https://", "http://")):
+            raise ValueError("base_url must be an http(s) URL")
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
 
@@ -37,7 +39,8 @@ class HttpProvider:
             f"{self.base_url}/chat/completions", data=body,
             headers={"Content-Type": "application/json",
                      "Authorization": f"Bearer {self.api_key}"})
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        # base_url is operator config, checked as http(s) in __init__; never request data.
+        with urllib.request.urlopen(req, timeout=120) as resp:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             data = json.loads(resp.read())
         usage = data.get("usage", {})
         return {

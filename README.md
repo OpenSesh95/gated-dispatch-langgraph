@@ -14,7 +14,33 @@ Then the same loop was mapped to LangGraph. Three findings carry the repo:
 - 🧾 **The ledger is not the checkpoint.** Checkpoints hold resumable state; the JSONL ledger holds the publishable receipt — prompt hashes, never raw prompts, usage from the provider's own response fields. The graph keeps both, for different readers.
 - 🗂️ **Routing stays a table, not a prompt.** The router is a deterministic class table with named blocks. LangGraph conditional edges carry the decisions; they do not make them.
 
-## 🏗️ How it fits together
+## 🏗️ Architecture
+
+`gd_graph.cli` builds the `StateGraph` in `gd_graph/graph.py` and runs one ticket through it. Conditional edges send blocked and failed runs straight to the `ledger` node; the `gate` node pauses on `interrupt()` and books nothing until a human resumes it.
+
+```mermaid
+flowchart LR
+    CLI["python -m gd_graph.cli<br/>run_once()"] --> S((START))
+    S --> I["intake<br/>HumanMessage"]
+    I --> R["route<br/>routing.route()"]
+    R -->|admitted| D["dispatch<br/>StubProvider / HttpProvider"]
+    R -->|blocked| L
+    D <-->|"prompt / usage tokens"| P["model endpoint<br/>stub or OpenAI-compatible HTTP"]
+    D --> V["verify<br/>verify_completion()"]
+    V -->|passed| G{"gate<br/>interrupt()"}
+    V -->|failed| L
+    H["human<br/>Command(resume=yes/no)"] -.->|resume| G
+    G --> L["ledger<br/>ledger.append_row()"]
+    L --> E((END))
+    L --> J[("ledger.jsonl")]
+    G -.->|paused state| C[("MemorySaver<br/>checkpoint")]
+```
+
+- Graph, state schema and nodes: `gd_graph/graph.py` (`TicketState`, `build_graph`, `run_once`)
+- Routing table: `gd_graph/routing.py` · Provider: `gd_graph/provider.py`
+- Verification: `gd_graph/verify.py` · Ledger: `gd_graph/ledger.py` · CLI: `gd_graph/cli.py`
+
+### Plain-text view
 
 ```text
 START ──► intake ──► route ──► dispatch ──► verify ──► gate ──► ledger ──► END
