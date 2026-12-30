@@ -52,4 +52,11 @@ out = run_once(graph, prompt="...", routing_class="qr-coding-burst",
 
 ## 🐳 Docker
 
-A `Dockerfile` and `docker-compose.yml` are present as scaffolding; the image's default command is a placeholder, not the demo entry point. Run the package directly as above.
+The image installs the package and runs it as an unprivileged user, with `gated-dispatch-graph` as the entry point.
+
+```bash
+docker build -t gated-dispatch-langgraph .
+docker run --rm gated-dispatch-langgraph --help
+```
+
+Pass arguments after the image name exactly as you would to `gated-dispatch-graph`. `docker-compose.yml` builds the same image and reads `.env`.
